@@ -4,6 +4,7 @@ import { BRANCHES, PURPOSE_LABELS } from "../lib/constants.js";
 import { dateTime } from "../lib/format.js";
 import { Icon } from "../components/Icons.jsx";
 import { Button, Field, SnapshotLines, Topbar } from "../components/ui.jsx";
+import { StaffAnalyticsPanel } from "../components/StaffAnalyticsPanel.jsx";
 
 const purposeLabel = (purpose) => PURPOSE_LABELS[purpose] ?? purpose ?? "Branch visit";
 
@@ -132,7 +133,10 @@ export function StaffView({ onHome, onSwitch }) {
       </a>
       <Topbar role="staff" onHome={onHome} />
 
-      <main id="main-content" className="main-content main-content--staff">
+      <main
+        id="main-content"
+        className={`main-content main-content--staff ${screen === "staffForm" ? "main-content--staff-wide" : ""}`}
+      >
         <div className="page-heading">
           {screen === "staffForm" && (
             <button type="button" className="back-button" onClick={() => goTo("staffScan")} aria-label="Back">
@@ -229,7 +233,8 @@ export function StaffView({ onHome, onSwitch }) {
         )}
 
         {screen === "staffForm" && pass && (
-          <form className="form-stack" onSubmit={confirm}>
+          <form className="form-stack staff-review" onSubmit={confirm}>
+            <div className="staff-review__main">
             <div className="form-intro">
               <span className="form-icon">
                 <Icon name="receipt" />
@@ -242,14 +247,9 @@ export function StaffView({ onHome, onSwitch }) {
               <small>Expires {dateTime(pass.expires_at)}</small>
             </div>
 
-            <div className="copy-preview">
-              <div className="copy-preview__head">
-                <span>SHARED BY OWNER</span>
-                <span>NO INDIVIDUAL SALES</span>
-              </div>
-              <SnapshotLines snapshot={pass.summary_snapshot} />
+            <StaffAnalyticsPanel pass={pass} />
             </div>
-
+            <div className="staff-review__side">
             <fieldset className="choice-field">
               <legend>Branch</legend>
               <div className="purpose-pills">
@@ -298,6 +298,7 @@ export function StaffView({ onHome, onSwitch }) {
             <Button type="button" variant="text" className="button--wide" onClick={() => goTo("staffScan")}>
               Cancel and scan again
             </Button>
+            </div>
           </form>
         )}
 

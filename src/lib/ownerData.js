@@ -66,12 +66,13 @@ function buildCatalog(base, setup) {
 }
 
 export async function loadOwner() {
-  const [raw, base, dash, rows, latest] = await Promise.all([
+  const [raw, base, dash, rows, latest, profile] = await Promise.all([
     api.getStoreSetup(),
     api.getCatalog(),
     api.getDashboard(),
     api.getSales({ limit: 500 }),
     api.getLatestSubmission(),
+    api.getProfile().catch(() => null),
   ]);
   const setup = toSetup(raw);
   const sales = rows.map(toSale);
@@ -87,6 +88,10 @@ export async function loadOwner() {
     },
     profile: { name: setup.ownerName, businessName: setup.storeName, shareFields: setup.shareFields },
     latest: toSubmission(latest, setup.ownerName),
+    // Extended insights: prefer live backend fields when the API starts returning them.
+    backendAnalytics: dash.analytics ?? profile?.analytics ?? null,
+    backendRewards: dash.rewards ?? profile?.rewards ?? null,
+    submissionsCount: profile?.stats?.submissions ?? (latest ? 1 : 0),
   };
 }
 
@@ -129,13 +134,29 @@ export function createSale({ item, category, quantity, amountCentavos, paymentTy
   });
 }
 
-export async function createPass({ shareFields, period, purpose }) {
+// `optional` holds the two opt-in toggles (share_analytics, share_rewards_info).
+// `extended` is only attached for sections the owner opted into.
+export async function createPass({ shareFields, period, purpose, optional = {}, extended = {} }) {
+  const consent = {
+    share_analytics: optional.share_analytics === true,
+    share_rewards_info: optional.share_rewards_info === true,
+  };
   const pass = await api.createQrPass({
     period_label: period,
-    shared_fields: Object.fromEntries(SHARE_OPTIONS.map(([key]) => [key, shareFields.includes(key)])),
+    shared_fields: {
+      ...Object.fromEntries(SHARE_OPTIONS.map(([key]) => [key, shareFields.includes(key)])),
+      ...consent,
+    },
     purpose,
+    metadata: {
+      optional_consent: consent,
+      extended: {
+        ...(consent.share_analytics && extended.analytics ? { analytics: extended.analytics } : {}),
+        ...(consent.share_rewards_info && extended.rewards ? { rewards: extended.rewards } : {}),
+      },
+    },
   });
-  return toPass(pass);
+  return { ...toPass(pass), optional: consent };
 }
 
 export const toPass = (pass) => ({
