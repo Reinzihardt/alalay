@@ -126,7 +126,7 @@ export function StaffView({ onHome, onSwitch }) {
   }[screen];
 
   return (
-    <div className="app-shell">
+    <div className="alalay-app app-shell">
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>

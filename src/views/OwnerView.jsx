@@ -436,7 +436,7 @@ export function OwnerView({ onHome, onSwitch }) {
   const setupCategoriesCount = storeSetup?.selectedCategories?.length ?? DEFAULT_SETUP_CATEGORIES.length;
 
   return (
-    <div className="app-shell">
+    <div className="alalay-app app-shell">
       <a className="skip-link" href="#main-content">
         Skip to content
       </a>

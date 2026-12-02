@@ -1,16 +1,45 @@
 import { useState } from 'react'
+import { api } from './apiClient.js'
 import Landing from './components/Landing'
+import { OwnerView } from './views/OwnerView.jsx'
+import { StaffView } from './views/StaffView.jsx'
+import './styles/app.css'
+
+const DEMO_PIN = '1234'
 
 function App() {
-  const [role, setRole] = useState(null)
-  if (!role) return <Landing onLaunch={setRole} />
+  const [view, setView] = useState('landing')
+  const [error, setError] = useState('')
+
+  async function launch(role) {
+    setError('')
+    try {
+      await api.authDemo(role, DEMO_PIN)
+      setView(role)
+      window.scrollTo?.({ top: 0, behavior: 'instant' })
+    } catch (caught) {
+      setError(caught.message || 'Could not open the demo. Please try again.')
+    }
+  }
+
+  const goHome = () => {
+    setView('landing')
+    window.scrollTo?.({ top: 0, behavior: 'instant' })
+  }
+
+  if (view === 'owner') return <OwnerView onHome={goHome} onSwitch={() => launch('staff')} />
+  if (view === 'staff') return <StaffView onHome={goHome} onSwitch={() => launch('owner')} />
+
   return (
-    <main className="grid min-h-screen place-items-center bg-navy p-6 text-white">
-      <div className="text-center">
-        <p className="mb-4 text-lg">{role === 'owner' ? "Maria's Store" : 'CL Staff View'} (app shell coming next)</p>
-        <button type="button" onClick={() => setRole(null)} className="rounded-full bg-gold px-6 py-3 font-bold text-ink">← Back to landing</button>
-      </div>
-    </main>
+    <>
+      {error && (
+        <p role="alert" className="fixed inset-x-4 top-4 z-50 rounded-lg bg-red-700 p-3 text-center text-sm font-semibold text-white">
+          {error}
+        </p>
+      )}
+      <Landing onLaunch={launch} />
+    </>
   )
 }
+
 export default App
