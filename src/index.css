@@ -14,3 +14,7 @@
 
 body { margin: 0; font-family: var(--font-sans); color: #0f172a; background: #fff; }
 .num { font-variant-numeric: tabular-nums; }
+/* Landing + preview: transitions and a two-tone focus ring that reads on navy and white */
+button, a { transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease, transform 160ms ease; }
+:where(button, a, input):focus-visible { outline: 2px solid #0b2a4a; outline-offset: 2px; box-shadow: 0 0 0 5px #f2b718; }
+::selection { background: #0b2a4a; color: #fff; }

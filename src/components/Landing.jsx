@@ -3,9 +3,9 @@ import Logo from './Logo'
 import PhonePreview from './PhonePreview'
 
 const STEPS = [
-  { Icon: Store, title: 'Log sales at the counter', body: 'Tap fast movers like Coke Mismo and Load. Your daily ledger builds itself.', trim: 'border-t-gold shadow-[0_14px_0_-6px_#f2b718]', card: 'bg-white text-ink', sub: 'text-slate-600', ic: 'bg-navy text-gold' },
-  { Icon: QrCode, title: 'Share a 5-minute QR pass', body: 'Choose what to share, then show a one-time QR or 6-character code.', trim: 'border-t-gold shadow-[0_14px_0_-6px_#f2b718]', card: 'bg-navy text-white', sub: 'text-white/80', ic: 'bg-gold text-ink' },
-  { Icon: BadgeCheck, title: 'Branch confirms the visit', body: 'Staff review the summary and confirm. You get a verified receipt instantly.', trim: 'border-t-navy shadow-[0_14px_0_-6px_#0b2a4a]', card: 'bg-white text-ink', sub: 'text-slate-600', ic: 'bg-gold text-ink' },
+  { Icon: Store, title: 'Log sales at the counter', body: 'Tap fast movers like Coke Mismo and Load. Your daily ledger builds itself.', trim: 'border-gold shadow-[0_18px_36px_-16px_rgba(242,183,24,.55)]', card: 'bg-white text-ink', sub: 'text-slate-600', ic: 'bg-navy text-gold' },
+  { Icon: QrCode, title: 'Share a 5-minute QR pass', body: 'Choose what to share, then show a one-time QR or 6-character code.', trim: 'border-gold shadow-[0_18px_36px_-16px_rgba(242,183,24,.55)]', card: 'bg-navy text-white', sub: 'text-white/80', ic: 'bg-gold text-ink' },
+  { Icon: BadgeCheck, title: 'Branch confirms the visit', body: 'Staff review the summary and confirm. You get a verified receipt instantly.', trim: 'border-navy shadow-[0_18px_36px_-16px_rgba(11,42,74,.45)]', card: 'bg-white text-ink', sub: 'text-slate-600', ic: 'bg-gold text-ink' },
 ]
 
 const ROLES = [
@@ -17,7 +17,7 @@ export default function Landing({ onLaunch }) {
   return (
     <div className="min-h-screen bg-white font-sans">
       <section className="relative overflow-hidden bg-navy-deep text-white">
-        <div aria-hidden="true" className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}image.png)` }} />
+        <div aria-hidden="true" className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}hero-peso-bg.jpg)` }} />
         <div aria-hidden="true" className="absolute inset-0 z-0 bg-[linear-gradient(135deg,rgba(11,35,58,0.78),rgba(18,49,77,0.72))]" />
         <div aria-hidden="true" className="absolute inset-0 z-0 bg-[radial-gradient(circle_at_75%_45%,rgba(96,165,210,0.25),transparent_55%)]" />
         <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
@@ -44,7 +44,7 @@ export default function Landing({ onLaunch }) {
           <h2 className="text-center text-3xl font-extrabold text-ink">From store counter to branch counter</h2>
           <div className="mt-10 grid gap-8 md:grid-cols-3">
             {STEPS.map(({ Icon, title, body, trim, card, sub, ic }, n) => (
-              <article key={title} className={`rounded-3xl border border-slate-200 border-t-4 p-6 ${trim} ${card}`}>
+              <article key={title} className={`rounded-3xl border-2 p-6 transition duration-200 hover:-translate-y-1 ${trim} ${card}`}>
                 <span className={`mb-4 flex size-12 items-center justify-center rounded-2xl ${ic}`}><Icon aria-hidden="true" /></span>
                 <p className="font-mono text-xs font-bold opacity-70">STEP {n + 1}</p>
                 <h3 className="mt-1 text-xl font-bold">{title}</h3>

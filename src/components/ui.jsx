@@ -28,7 +28,7 @@ export function Topbar({ role, onHome }) {
         onClick={onHome}
         aria-label="Go to Alalay landing page"
       >
-        <span className="brand-mark__fold" />
+        <img className="brand-mark__logo" src={`${import.meta.env.BASE_URL}alalay-icon-512.png`} alt="" width="32" height="32" />
         <span>alalay</span>
       </button>
       <div className="topbar__right">
