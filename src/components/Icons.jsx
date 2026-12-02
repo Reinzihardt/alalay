@@ -31,6 +31,14 @@ export function Icon({ name, size = 20, className = "" }) {
     chevronRight: <><path d="m9 6 6 6-6 6"/></>,
     sliders: <><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="8" cy="6" r="2" fill="currentColor"/><circle cx="16" cy="12" r="2" fill="currentColor"/><circle cx="10" cy="18" r="2" fill="currentColor"/></>,
     alert: <><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5h.01"/></>,
+    trendUp: <><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></>,
+    trendDown: <><path d="m3 7 6 6 4-4 8 8"/><path d="M15 17h6v-6"/></>,
+    chart: <><path d="M4 20V4M4 20h16"/><path d="m8 15 3-4 3 2 5-6"/></>,
+    star: <><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></>,
+    gift: <><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13"/><path d="M12 8S10.5 3 8 4s-.5 4 4 4zm0 0s1.5-5 4-4 .5 4-4 4z"/></>,
+    lock: <><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></>,
+    flame: <><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 2.5-5 .3 1.7 1.2 2.7 2.5 3-.5-2.8 0-5.5 0-8z"/></>,
+    badge: <><circle cx="12" cy="9" r="5.5"/><path d="m8.5 13.5-1.5 7.5 5-2.5 5 2.5-1.5-7.5"/></>,
   };
 
   return (

@@ -14,6 +14,15 @@ import { createPass, createSale, loadOwner, saveSetup, toSubmission } from "../l
 import { CategoryIcon, Icon } from "../components/Icons.jsx";
 import { StoreSetupWizard } from "../components/StoreSetupWizard.jsx";
 import { Button, Field, SnapshotLines, Topbar } from "../components/ui.jsx";
+import { StoreAnalyticsView } from "../components/StoreAnalyticsView.jsx";
+import { RewardsView } from "../components/RewardsView.jsx";
+import {
+  OPTIONAL_CONSENT,
+  analyticsPayload,
+  resolveAnalytics,
+  resolveRewards,
+  rewardsPayload,
+} from "../lib/insights.js";
 
 const purposeLabel = (purpose) => PURPOSE_LABELS[purpose] ?? purpose ?? "Branch visit";
 
@@ -60,6 +69,13 @@ export function OwnerView({ onHome, onSwitch }) {
   const [manualAmount, setManualAmount] = useState("");
   const [catalogFilter, setCatalogFilter] = useState("all_pinned");
   const [quickCategory, setQuickCategory] = useState(CATEGORIES[0]);
+  // Extended insights (analytics + Suki rewards) and per-pass optional consent (default OFF).
+  const [backendAnalytics, setBackendAnalytics] = useState(null);
+  const [backendRewards, setBackendRewards] = useState(null);
+  const [submissionsCount, setSubmissionsCount] = useState(null);
+  const [pointsToast, setPointsToast] = useState(null);
+  const [optionalConsent, setOptionalConsent] = useState({ share_analytics: false, share_rewards_info: false });
+  const seenSubmissionsRef = useRef(null);
   const [paymentType, setPaymentType] = useState("cash");
   const [receipt, setReceipt] = useState(null);
   const [cameraMessage, setCameraMessage] = useState("");
@@ -81,6 +97,15 @@ export function OwnerView({ onHome, onSwitch }) {
       setProfile((current) => (editingRef.current && current ? current : data.profile));
       setLatest(data.latest);
       setStoreSetup(data.setup);
+      setBackendAnalytics(data.backendAnalytics);
+      setBackendRewards(data.backendRewards);
+      setSubmissionsCount(data.submissionsCount);
+      // A newly verified branch visit (via onSync or polling) earns points immediately.
+      const seen = seenSubmissionsRef.current;
+      if (seen != null && data.submissionsCount > seen) {
+        setPointsToast({ points: 50 * (data.submissionsCount - seen), at: Date.now() });
+      }
+      seenSubmissionsRef.current = data.submissionsCount;
     },
     [editingRef],
   );
@@ -138,11 +163,12 @@ export function OwnerView({ onHome, onSwitch }) {
         setReceipt(sub);
         setQr(null);
         setScreen("confirmation");
+        refresh();
       }
     } catch {
       // Ignore transient errors while polling.
     }
-  }, [qr, ownerName]);
+  }, [qr, ownerName, refresh]);
 
   useEffect(() => {
     if (screen !== "customerQr" || !qr) return undefined;
@@ -154,6 +180,27 @@ export function OwnerView({ onHome, onSwitch }) {
     };
   }, [screen, qr, checkPass]);
 
+  const analytics = useMemo(
+    () => resolveAnalytics({ backend: backendAnalytics, sales: allSales }),
+    [backendAnalytics, allSales],
+  );
+  const rewards = useMemo(
+    () =>
+      submissionsCount == null
+        ? null
+        : resolveRewards({
+            backend: backendRewards,
+            submissionsCount,
+            analytics,
+            lastVerifiedAt: latest?.submittedAt,
+          }),
+    [backendRewards, submissionsCount, analytics, latest?.submittedAt],
+  );
+  useEffect(() => {
+    if (!pointsToast) return undefined;
+    const timer = window.setTimeout(() => setPointsToast(null), 6000);
+    return () => window.clearTimeout(timer);
+  }, [pointsToast]);
   function openStoreSetup({ step = 1, showCustomForm = false, customName = "", returnTo = "home" } = {}) {
     setError("");
     setWizardLaunch({ step, showCustomForm, customName, returnTo });
@@ -268,7 +315,16 @@ export function OwnerView({ onHome, onSwitch }) {
     setBusy(true);
     setError("");
     try {
-      const nextQr = await createPass({ shareFields: profile.shareFields, period, purpose });
+      const nextQr = await createPass({
+        shareFields: profile.shareFields,
+        period,
+        purpose,
+        optional: optionalConsent,
+        extended: {
+          analytics: optionalConsent.share_analytics ? analyticsPayload(analytics) : undefined,
+          rewards: optionalConsent.share_rewards_info && rewards ? rewardsPayload(rewards) : undefined,
+        },
+      });
       setQr(nextQr);
       setCameraMessage("");
       setScreen("customerQr");
@@ -285,6 +341,7 @@ export function OwnerView({ onHome, onSwitch }) {
     try {
       await api.resetDemo();
       setQr(null);
+      setOptionalConsent({ share_analytics: false, share_rewards_info: false });
       setLastSavedSale(null);
       setConfirmResetDemo(false);
       setSetupNotice("Demo data reset.");
@@ -418,6 +475,7 @@ export function OwnerView({ onHome, onSwitch }) {
     profile: "Your sharing choices",
     share: "Start a branch visit",
     customerQr: "Your branch pass",
+    rewards: "Alalay Suki Rewards",
     confirmation: "Your visit is confirmed",
     storeSetup: "Set up your store",
   }[screen] ?? "Alalay";
@@ -429,6 +487,7 @@ export function OwnerView({ onHome, onSwitch }) {
     ["home", "Home", "home"],
     ["addSale", "Add", "plus"],
     ["share", "Share", "share"],
+    ["rewards", "Rewards", "star"],
     ["profile", "Profile", "user"],
   ];
 
@@ -441,6 +500,28 @@ export function OwnerView({ onHome, onSwitch }) {
         Skip to content
       </a>
       <Topbar role="owner" onHome={onHome} />
+      {pointsToast && (
+        <div className="points-toast" role="status" aria-live="polite" key={pointsToast.at}>
+          <span className="points-toast__icon" aria-hidden="true">
+            <Icon name="star" size={18} />
+          </span>
+          <span className="points-toast__copy">
+            <strong className="num">+{pointsToast.points} Alalay Points Earned!</strong>
+            <small>
+              Verified branch visit
+              {rewards ? ` · ${rewards.points.toLocaleString("en-PH")} pts · ${rewards.tier}` : ""}
+            </small>
+          </span>
+          <button
+            type="button"
+            className="points-toast__close"
+            aria-label="Dismiss points notice"
+            onClick={() => setPointsToast(null)}
+          >
+            <Icon name="close" size={15} />
+          </button>
+        </div>
+      )}
 
       <main id="main-content" className="main-content main-content--customer">
         {screen !== "storeSetup" && (
@@ -635,6 +716,7 @@ export function OwnerView({ onHome, onSwitch }) {
                   Add a sale
                 </Button>
 
+                <StoreAnalyticsView analytics={analytics} />
                 <section className="recent-section">
                   <div className="section-heading">
                     <h2>Recent sales</h2>
@@ -1419,6 +1501,7 @@ export function OwnerView({ onHome, onSwitch }) {
           </div>
         )}
 
+        {screen === "rewards" && <RewardsView rewards={rewards} />}
         {screen === "share" && profile && (
           <form className="form-stack screen-enter" onSubmit={createQr}>
             <div className="share-intro">
@@ -1466,6 +1549,35 @@ export function OwnerView({ onHome, onSwitch }) {
               </div>
             </div>
 
+            <fieldset className="optional-consent">
+              <legend>
+                <span className="optional-consent__tag">Optional</span>
+                Share extended insights with CL Staff
+              </legend>
+              <p>Off unless you turn it on. Applies only to the pass you create now.</p>
+              {OPTIONAL_CONSENT.map(([field, label, detail]) => {
+                const enabled = optionalConsent[field];
+                return (
+                  <label className="share-option" key={field}>
+                    <span className="share-option__copy">
+                      <strong>{label}</strong>
+                      <small>{detail}</small>
+                    </span>
+                    <span className="share-option__control">
+                      <span className={`share-state-label ${enabled ? "is-on" : ""}`}>
+                        {enabled ? "Included" : "Private"}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={enabled}
+                        onChange={() => setOptionalConsent((current) => ({ ...current, [field]: !current[field] }))}
+                      />
+                      <span className="share-switch" aria-hidden="true" />
+                    </span>
+                  </label>
+                );
+              })}
+            </fieldset>
             <fieldset className="choice-field">
               <legend>Reason for visit</legend>
               <div className="purpose-pills">
@@ -1552,9 +1664,11 @@ export function OwnerView({ onHome, onSwitch }) {
               <div className="qr-fields">
                 <span>IN THIS COPY</span>
                 <strong>
-                  {qr.includedFields
-                    .map((field) => SHARE_OPTIONS.find(([key]) => key === field)?.[1])
-                    .join(" · ")}
+                  {[
+                    ...qr.includedFields.map((field) => SHARE_OPTIONS.find(([key]) => key === field)?.[1]),
+                    ...(qr.optional?.share_analytics ? ["30-day analytics"] : []),
+                    ...(qr.optional?.share_rewards_info ? ["Suki tier & readiness"] : []),
+                  ].join(" · ")}
                 </strong>
               </div>
             </div>
